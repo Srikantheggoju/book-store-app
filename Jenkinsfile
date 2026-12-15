@@ -4,14 +4,15 @@ pipeline {
     environment {
         IMAGE_NAME = "srikantheggoju/bookstore"
         IMAGE_TAG = "${BUILD_NUMBER}"
+        GITOPS_REPO = "https://github.com/Srikantheggoju/bookstore-gitops.git"
     }
 
     stages {
 
-        stage('Checkout') {
+        stage('Verify Workspace') {
             steps {
-                git branch: 'main',
-                url: 'https://github.com/Srikantheggoju/bookstore-app.git'
+                sh 'pwd'
+                sh 'ls -la'
             }
         }
 
@@ -25,12 +26,12 @@ pipeline {
 
         stage('Push Docker Image') {
             steps {
-                withDockerRegistry(
-                    [credentialsId: 'dockerhub-creds',
-                    url: '']
-                ) {
-                    script {
+                script {
+                    docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-creds') {
+
                         docker.image("${IMAGE_NAME}:${IMAGE_TAG}").push()
+
+                        docker.image("${IMAGE_NAME}:${IMAGE_TAG}").push('latest')
                     }
                 }
             }
@@ -38,26 +39,49 @@ pipeline {
 
         stage('Update GitOps Repo') {
             steps {
-                sh '''
-                rm -rf gitops
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'gittoken',
+                        usernameVariable: 'GIT_USER',
+                        passwordVariable: 'GIT_TOKEN'
+                    )
+                ]) {
 
-                git clone https://github.com/srikantheggoju/bookstore-gitops.git gitops
+                    sh """
+                    rm -rf gitops
 
-                sed -i "s/tag:.*/tag: \\"${BUILD_NUMBER}\\"/" \
-                gitops/helm/bookstore/values.yaml
+                    git clone https://${GIT_USER}:${GIT_TOKEN}@github.com/Srikantheggoju/bookstore-gitops.git gitops
 
-                cd gitops
+                    sed -i 's/tag: .*/tag: "${BUILD_NUMBER}"/' gitops/helm/bookstore/values.yaml
 
-                git config user.email "jenkins@gmail.com"
-                git config user.name "jenkins"
+                    cd gitops
 
-                git add .
+                    git config user.email "jenkins@local.com"
+                    git config user.name "Jenkins"
 
-                git commit -m "Updated image tag ${BUILD_NUMBER}"
+                    git add .
 
-                git push
-                '''
+                    git commit -m "Update image tag to ${BUILD_NUMBER}" || true
+
+                    git push origin main
+                    """
+                }
             }
+        }
+    }
+
+    post {
+
+        success {
+            echo 'Pipeline executed successfully!'
+        }
+
+        failure {
+            echo 'Pipeline failed.'
+        }
+
+        always {
+            cleanWs()
         }
     }
 }
