@@ -11,7 +11,7 @@ pipeline {
         stage('Checkout') {
             steps {
                 git branch: 'main',
-                url: 'https://github.com/yourgithub/bookstore-app.git'
+                url: 'https://github.com/Srikantheggoju/bookstore-app.git'
             }
         }
 
@@ -41,7 +41,7 @@ pipeline {
                 sh '''
                 rm -rf gitops
 
-                git clone https://github.com/yourgithub/bookstore-gitops.git gitops
+                git clone https://github.com/srikantheggoju/bookstore-gitops.git gitops
 
                 sed -i "s/tag:.*/tag: \\"${BUILD_NUMBER}\\"/" \
                 gitops/helm/bookstore/values.yaml
