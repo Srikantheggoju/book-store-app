@@ -3,8 +3,7 @@ pipeline {
 
     environment {
         IMAGE_NAME = "srikantheggoju/bookstore"
-        IMAGE_TAG = "${BUILD_NUMBER}"
-        GITOPS_REPO = "https://github.com/Srikantheggoju/bookstore-gitops.git"
+        IMAGE_TAG  = "${BUILD_NUMBER}"
     }
 
     stages {
@@ -27,7 +26,7 @@ pipeline {
         stage('Push Docker Image') {
             steps {
                 script {
-                    docker.withRegistry('https://index.docker.io/v1/', 'dockerhub') {
+                    docker.withRegistry('', 'dockerhub-creds') {
 
                         docker.image("${IMAGE_NAME}:${IMAGE_TAG}").push()
 
@@ -42,21 +41,21 @@ pipeline {
                 withCredentials([
                     usernamePassword(
                         credentialsId: 'gittoken',
-                        usernameVariable: 'GIT_USER',
-                        passwordVariable: 'GIT_TOKEN'
+                        usernameVariable: 'GITHUB_USER',
+                        passwordVariable: 'GITHUB_TOKEN'
                     )
                 ]) {
 
                     sh """
                     rm -rf gitops
 
-                    git clone https://${GIT_USER}:${GIT_TOKEN}@github.com/Srikantheggoju/bookstore-gitops.git gitops
+                    git clone https://\$GITHUB_USER:\$GITHUB_TOKEN@github.com/Srikantheggoju/bookstore-gitops.git gitops
 
                     sed -i 's/tag: .*/tag: "${BUILD_NUMBER}"/' gitops/helm/bookstore/values.yaml
 
                     cd gitops
 
-                    git config user.email "jenkins@local.com"
+                    git config user.email "jenkins@local"
                     git config user.name "Jenkins"
 
                     git add .
@@ -73,7 +72,7 @@ pipeline {
     post {
 
         success {
-            echo 'Pipeline executed successfully!'
+            echo 'Pipeline completed successfully.'
         }
 
         failure {
