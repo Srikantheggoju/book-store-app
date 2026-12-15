@@ -3,7 +3,7 @@ pipeline {
 
     environment {
         IMAGE_NAME = "srikantheggoju/bookstore"
-        IMAGE_TAG = "${BUILD_NUMBER}"
+        IMAGE_TAG  = "${BUILD_NUMBER}"
     }
 
     stages {
@@ -46,49 +46,18 @@ pipeline {
                     )
                 ]) {
 
-                    sh '''
+                    sh """
                     rm -rf gitops
 
-                    git clone https://${GIT_USER}:${GIT_TOKEN}@github.com/Srikantheggoju/bookstore-gitops.git gitops
-
-                    sed -i "s|tag: .*|tag: \\"${BUILD_NUMBER}\\"|g" gitops/helm/bookstore/values.yaml
+                    git clone https://\$GIT_USER:\$GIT_TOKEN@github.com/Srikantheggoju/bookstore-gitops.git gitops
 
                     cd gitops
+
+                    sed -i 's/tag: .*/tag: "${BUILD_NUMBER}"/' helm/bookstore/values.yaml
 
                     git config user.email "jenkins@local.com"
                     git config user.name "jenkins"
 
-                    git remote set-url origin https://${GIT_USER}:${GIT_TOKEN}@github.com/Srikantheggoju/bookstore-gitops.git
-
-                    echo "----- REMOTE URL -----"
-                    git remote -v
-
-                    echo "----- CURRENT BRANCH -----"
-                    git branch
-
                     git add .
 
                     git commit -m "Updated image tag to ${BUILD_NUMBER}" || true
-
-                    git push origin main
-                    '''
-                }
-            }
-        }
-    }
-
-    post {
-
-        success {
-            echo 'Pipeline completed successfully!'
-        }
-
-        failure {
-            echo 'Pipeline failed!'
-        }
-
-        always {
-            cleanWs()
-        }
-    }
-}
