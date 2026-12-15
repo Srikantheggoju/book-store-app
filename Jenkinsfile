@@ -39,45 +39,45 @@ pipeline {
 
         stage('Update GitOps Repo') {
             steps {
-
                 withCredentials([
                     usernamePassword(
                         credentialsId: 'gittoken',
-                        usernameVariable: 'GIT_USERNAME',
+                        usernameVariable: 'GIT_USER',
                         passwordVariable: 'GIT_TOKEN'
                     )
                 ]) {
 
-                    sh """
+                    sh '''
                     rm -rf gitops
 
-                    git clone https://${GIT_USERNAME}:${GIT_TOKEN}@github.com/Srikantheggoju/bookstore-gitops.git gitops
+                    git clone https://${GIT_USER}:${GIT_TOKEN}@github.com/Srikantheggoju/bookstore-gitops.git gitops
 
-                    sed -i 's/tag:.*/tag: "${BUILD_NUMBER}"/' gitops/helm/bookstore/values.yaml
+                    sed -i "s|tag: .*|tag: \\"${BUILD_NUMBER}\\"|g" gitops/helm/bookstore/values.yaml
 
                     cd gitops
 
                     git config user.email "jenkins@local.com"
-                    git config user.name "Jenkins"
+                    git config user.name "jenkins"
 
                     git add .
 
-                    git commit -m "Update image tag to ${BUILD_NUMBER}" || true
+                    git commit -m "Updated image tag to ${BUILD_NUMBER}" || true
 
                     git push origin main
-                    """
+                    '''
                 }
             }
         }
     }
 
     post {
+
         success {
-            echo '✅ Pipeline completed successfully'
+            echo 'Pipeline completed successfully!'
         }
 
         failure {
-            echo '❌ Pipeline failed'
+            echo 'Pipeline failed!'
         }
 
         always {
