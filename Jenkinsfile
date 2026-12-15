@@ -4,7 +4,6 @@ pipeline {
     environment {
         IMAGE_NAME = "srikantheggoju/bookstore"
         IMAGE_TAG = "${BUILD_NUMBER}"
-        GITOPS_REPO = "https://github.com/Srikantheggoju/bookstore-gitops.git"
     }
 
     stages {
@@ -31,7 +30,7 @@ pipeline {
 
                         docker.image("${IMAGE_NAME}:${IMAGE_TAG}").push()
 
-                        docker.image("${IMAGE_NAME}:${IMAGE_TAG}").push("latest")
+                        docker.image("${IMAGE_NAME}:${IMAGE_TAG}").push('latest')
                     }
                 }
             }
@@ -47,30 +46,39 @@ pipeline {
                     )
                 ]) {
 
-                    sh """
+                    sh '''
                     rm -rf gitops
 
                     git clone https://${GIT_USER}:${GIT_TOKEN}@github.com/Srikantheggoju/bookstore-gitops.git gitops
 
-                    sed -i 's/tag: .*/tag: "${BUILD_NUMBER}"/' gitops/helm/bookstore/values.yaml
+                    sed -i "s|tag: .*|tag: \\"${BUILD_NUMBER}\\"|g" gitops/helm/bookstore/values.yaml
 
                     cd gitops
 
                     git config user.email "jenkins@local.com"
                     git config user.name "jenkins"
 
+                    git remote set-url origin https://${GIT_USER}:${GIT_TOKEN}@github.com/Srikantheggoju/bookstore-gitops.git
+
+                    echo "----- REMOTE URL -----"
+                    git remote -v
+
+                    echo "----- CURRENT BRANCH -----"
+                    git branch
+
                     git add .
 
                     git commit -m "Updated image tag to ${BUILD_NUMBER}" || true
 
                     git push origin main
-                    """
+                    '''
                 }
             }
         }
     }
 
     post {
+
         success {
             echo 'Pipeline completed successfully!'
         }
